@@ -5,7 +5,6 @@ import {
   AreaChart, Area, LineChart, Line 
 } from 'recharts';
 import { GlucoseReading, ReadingSlot } from '../types';
-import { analyzeHealthData } from '../services/geminiService';
 import { syncToGoogleSheets, exportToCSV, getGoogleAppsScriptCode } from '../services/sheetsService';
 
 interface DashboardProps {
@@ -24,8 +23,6 @@ const slotOrder = [
 ];
 
 const Dashboard: React.FC<DashboardProps> = ({ readings, username = 'User' }) => {
-  const [analysis, setAnalysis] = useState<string | null>(null);
-  const [loadingAnalysis, setLoadingAnalysis] = useState(false);
   const [syncUrl, setSyncUrl] = useState(localStorage.getItem('sheets_sync_url') || '');
   const [syncing, setSyncing] = useState(false);
   const [showSyncConfig, setShowSyncConfig] = useState(false);
@@ -84,18 +81,6 @@ const Dashboard: React.FC<DashboardProps> = ({ readings, username = 'User' }) =>
       })).filter(d => d.value > 0);
     }
   }, [readings, sortedReadings, profileIndex]);
-
-  const handleAnalyze = async () => {
-    setLoadingAnalysis(true);
-    try {
-      const result = await analyzeHealthData(readings);
-      setAnalysis(result);
-    } catch (e) {
-      setAnalysis("Analysis error. Check API key.");
-    } finally {
-      setLoadingAnalysis(false);
-    }
-  };
 
   const handleSync = async () => {
     if (!syncUrl) {
@@ -212,7 +197,7 @@ const Dashboard: React.FC<DashboardProps> = ({ readings, username = 'User' }) =>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-6">
         {/* Spreadsheet Hub */}
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
           <div className="flex items-center justify-between mb-6">
@@ -220,13 +205,13 @@ const Dashboard: React.FC<DashboardProps> = ({ readings, username = 'User' }) =>
               <i className="fas fa-file-spreadsheet text-emerald-500"></i>
               Spreadsheet Engine
             </h3>
-            <span className="text-[10px] font-black text-slate-400 bg-slate-50 px-2 py-1 rounded-md uppercase tracking-widest">Auto-Export</span>
+            <span className="text-[10px] font-black text-slate-400 bg-slate-50 px-2 py-1 rounded-md uppercase tracking-widest">Data Management</span>
           </div>
 
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <button 
               onClick={() => exportToCSV(readings)}
-              className="w-full flex items-center justify-between p-4 bg-emerald-50 rounded-2xl border border-emerald-100 hover:bg-emerald-100 transition-all group"
+              className="flex items-center justify-between p-4 bg-emerald-50 rounded-2xl border border-emerald-100 hover:bg-emerald-100 transition-all group"
             >
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 bg-emerald-500 rounded-xl flex items-center justify-center text-white shadow-lg shadow-emerald-200">
@@ -291,37 +276,9 @@ const Dashboard: React.FC<DashboardProps> = ({ readings, username = 'User' }) =>
             </div>
           </div>
         </div>
-
-        {/* AI Health Insights */}
-        <div className="bg-slate-900 text-white p-8 rounded-2xl shadow-xl relative overflow-hidden flex flex-col justify-center">
-          <div className="absolute -top-10 -right-10 p-8 opacity-5">
-            <i className="fas fa-brain text-[200px]"></i>
-          </div>
-          <div className="relative z-10">
-            <h3 className="text-2xl font-black mb-2 flex items-center gap-3">
-              <i className="fas fa-sparkles text-rose-400"></i>
-              Smart Trends
-            </h3>
-            {analysis ? (
-              <div className="bg-slate-800/40 p-5 rounded-2xl text-sm leading-relaxed border border-slate-700/50 backdrop-blur-sm max-h-[200px] overflow-y-auto custom-scrollbar">
-                <div className="whitespace-pre-wrap text-slate-200">{analysis}</div>
-                <button onClick={() => setAnalysis(null)} className="mt-4 text-xs font-bold text-rose-400 underline">Clear Analysis</button>
-              </div>
-            ) : (
-              <button 
-                onClick={handleAnalyze}
-                disabled={loadingAnalysis}
-                className="w-full bg-white text-slate-900 font-black py-4 px-6 rounded-2xl hover:bg-slate-100 transition-all flex items-center justify-center gap-3"
-              >
-                {loadingAnalysis ? <i className="fas fa-circle-notch fa-spin"></i> : <i className="fas fa-bolt-lightning text-rose-500"></i>}
-                {loadingAnalysis ? 'Analyzing...' : 'Generate AI Insight'}
-              </button>
-            )}
-          </div>
-        </div>
       </div>
 
-      {/* AI Script Modal */}
+      {/* Sync Script Modal */}
       {showScriptModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
           <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-slideUp">
@@ -332,9 +289,9 @@ const Dashboard: React.FC<DashboardProps> = ({ readings, username = 'User' }) =>
               </button>
             </div>
             <div className="p-6 space-y-4">
-              <div className="bg-rose-50 p-4 rounded-2xl">
-                <p className="text-xs text-rose-800 leading-relaxed font-medium">
-                  Copy this AI-generated script into your Google Sheet's Apps Script editor to enable automatic "Live Sync".
+              <div className="bg-blue-50 p-4 rounded-2xl">
+                <p className="text-xs text-blue-800 leading-relaxed font-medium">
+                  Copy this integration script into your Google Sheet's Apps Script editor to enable automatic "Live Sync".
                 </p>
               </div>
               <div className="relative group">
